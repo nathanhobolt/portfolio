@@ -1,17 +1,13 @@
-// Pixel Distortion — parâmetros aprovados
-const config = Object.freeze({size:4, spacing:16, radius:190, growth:2.3, shrink:.8, trail:1.4, color:'198,255,0', baseOpacity:.07, peakOpacity:.38});
+// Fundo estático: mesma grade e opacidade da versão anterior.
 const canvas=document.querySelector('#pixels');
 const ctx=canvas?.getContext('2d');
-const motion=matchMedia('(prefers-reduced-motion: reduce)');
-let width=0,height=0,points=[],pointer=null,previous=null,frame=0,last=0;
-function resize(){width=innerWidth;height=innerHeight;const dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);points=[];for(let y=config.spacing/2;y<height;y+=config.spacing)for(let x=config.spacing/2;x<width;x+=config.spacing)points.push({x,y,size:config.size,trace:0,light:0});drawStatic();}
-function drawStatic(){ctx.clearRect(0,0,width,height);ctx.fillStyle=`rgba(${config.color},${config.baseOpacity})`;for(const p of points)ctx.fillRect(p.x-config.size/2,p.y-config.size/2,config.size,config.size);}
-function segmentDistance(p,a,b){const dx=b.x-a.x,dy=b.y-a.y,len=dx*dx+dy*dy;const t=len?Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/len)):0;return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy);}
-function move(e){if(motion.matches||e.pointerType==='touch')return;const next={x:e.clientX,y:e.clientY};for(const p of points){const strength=Math.max(0,1-segmentDistance(p,previous||next,next)/(config.radius*.38));p.trace=Math.max(p.trace,strength);}pointer=next;previous=next;start();}
-function leave(){pointer=null;previous=null;}
-function start(){if(!frame&&!motion.matches){last=performance.now();frame=requestAnimationFrame(render);}}
-function render(now){frame=0;const dt=Math.min(.05,(now-last)/1000);last=now;ctx.clearRect(0,0,width,height);let moving=false;for(const p of points){const d=pointer?Math.hypot(p.x-pointer.x,p.y-pointer.y):Infinity;const center=Math.max(0,1-d/(config.radius*.24));const ring=d<config.radius?Math.sin(Math.PI*d/config.radius):0;const target=config.size*(1+(config.growth-1)*center-config.shrink*ring);p.size+=(target-p.size)*(1-Math.exp(-dt*18));p.trace=Math.max(0,p.trace-dt/config.trail);const light=Math.max(center,p.trace*.85,ring*.16);p.light+=(light-p.light)*(1-Math.exp(-dt*22));const s=Math.max(.4,p.size);ctx.fillStyle=`rgba(${config.color},${config.baseOpacity+p.light*(config.peakOpacity-config.baseOpacity)})`;ctx.fillRect(p.x-s/2,p.y-s/2,s,s);if(p.trace>0||Math.abs(target-p.size)>.015||Math.abs(light-p.light)>.005)moving=true;}if(moving)frame=requestAnimationFrame(render);}
-if(ctx){resize();addEventListener('resize',()=>{resize();start();});addEventListener('pointermove',move,{passive:true});document.documentElement.addEventListener('pointerleave',()=>{leave();start();});addEventListener('blur',()=>{leave();start();});addEventListener('pointercancel',()=>{leave();start();});motion.addEventListener('change',()=>{leave();cancelAnimationFrame(frame);frame=0;resize();});}
+function drawPixels(){
+ const width=innerWidth,height=innerHeight,dpr=Math.min(devicePixelRatio||1,2);
+ canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='rgba(198,255,0,.07)';
+ for(let y=8;y<height;y+=16)for(let x=8;x<width;x+=16)ctx.fillRect(x-2,y-2,4,4);
+}
+if(ctx){drawPixels();addEventListener('resize',drawPixels);}
 
 const lightbox=document.querySelector('#lightbox');if(lightbox){const image=lightbox.querySelector('img');document.querySelectorAll('.zoom').forEach(button=>button.addEventListener('click',()=>{const source=button.querySelector('img');image.src=source.src;image.alt=source.alt;lightbox.showModal();}));lightbox.querySelector('.close-modal').addEventListener('click',()=>lightbox.close());lightbox.addEventListener('click',e=>{if(e.target===lightbox)lightbox.close();});}
 const toggle=document.querySelector(".motion-toggle");if(toggle){toggle.addEventListener("click",()=>{const paused=toggle.getAttribute("aria-pressed")!=="true";toggle.setAttribute("aria-pressed",String(paused));toggle.textContent=paused?"Retomar faixa":"Pausar faixa";toggle.closest(".marquee").toggleAttribute("data-paused",paused);});}

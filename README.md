@@ -8,3 +8,5 @@ V2.5: numeração do menu e textos flutuantes da hero removidos, incluindo SCROL
 V2.6: ajustes responsivos para celulares e tablets.
 
 V2.8: revisão de links locais, dimensões das imagens, foco, navegação por teclado e pausa da faixa.
+
+V2.9: fundo estático, botões com raio de 5px, faixa horizontal, hover sem deslocamento e títulos sem numeração.
